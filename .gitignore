@@ -1,0 +1,11 @@
+# Ignore dataset and large files
+data/*
+!data/.gitkeep
+
+# Ignore model files
+*.h5
+*.npz
+
+# Ignore system files
+.DS_Store
+.ipynb_checkpoints/
