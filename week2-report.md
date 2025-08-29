@@ -1,61 +1,71 @@
-# Week 2 Report — Cancer Detection Using Histopathological Images
+# Week 2 — Cancer Detection with CNNs (BUSI Ultrasound)
 
-## 🎯 Objective
-The goal of Week 2 was to build a **Convolutional Neural Network (CNN)** that can classify **breast ultrasound images** into:
-- **Cancer (benign + malignant)**
-- **Healthy (normal)**
-
-This task helped me practice **image preprocessing**, **CNN architecture design**, and **model evaluation**.
+**Objective**  
+Learn image preprocessing and CNN training for cancer detection. Build a simple 3-conv CNN baseline, then a Transfer Learning (TL) model using VGG16. Evaluate with accuracy and loss.
 
 ---
 
-## 📂 Dataset
-- Dataset: **Breast Ultrasound Images (BUSI)** from Kaggle  
-- Subset prepared with approx:
-  - **Train:** 250 cancer + 250 healthy  
-  - **Validation:** ~20% of training data (via ImageDataGenerator split)  
-  - **Test:** 50 cancer + 50 healthy  
-- Preprocessing:
-  - Resized all images to **128×128**
-  - Normalized pixel values to **[0,1]**
-  - Binary classification (`cancer` vs `healthy`)
+## Dataset
+- **Name:** BUSI (Breast Ultrasound Images) — benign vs malignant  
+- **Subset Size:** Train **690**, Val **172**, Test **862** images  
+- **Class Mapping:** `{'cancer': 0, 'healthy': 1}`  
+- **Class Balance:**  
+  - **Train:** cancer **477**, healthy **213**  
+  - **Val:** cancer **119**, healthy **53**  
+  - **Test:** cancer **596**, healthy **266**  
+- **Input Shape:** 128×128×3 (RGB)
+
+> Note: The brief mentions *histopathological* images. Here we used **ultrasound (BUSI)**. The same pipeline applies; only dataset source/preprocessing differ.
 
 ---
 
-## ⚙️ Methods
-### 1. Baseline CNN (custom)
-- 3 convolutional layers with ReLU + MaxPooling  
-- Flatten → Dense(128, ReLU) → Dense(1, Sigmoid)  
-- Optimizer: Adam  
-- Loss: Binary Crossentropy  
-- Epochs: 10  
-
-### 2. Transfer Learning (Bonus)
-- Pre-trained **VGG16** (ImageNet weights, frozen base layers)  
-- Custom classifier head: Flatten → Dense(128, ReLU) → Dense(1, Sigmoid)  
-- Same optimizer/loss as CNN  
+## Preprocessing
+- **Resize:** 128×128  
+- **Normalize:** pixel values to **[0,1]** via `ImageDataGenerator(rescale=1./255)`  
+- **Color Mode:** RGB (3 channels)  
+- **Split:** `validation_split=0.2` with fixed seed
 
 ---
 
-## 📊 Results
-- **CNN (custom 3-conv):**  
-  - Test Accuracy: **0.9791**
+## Models
+### Baseline CNN (Keras)
+- **Architecture:** `Conv32 → MaxPool → Conv64 → MaxPool → Conv128 → MaxPool → Flatten → Dropout(0.3) → Dense(128) → Dense(1, sigmoid)`  
+- **Loss/Opt:** Binary Cross-Entropy / Adam(1e-3)  
+- **Training:** 10 epochs + `EarlyStopping`, `ReduceLROnPlateau`, `ModelCheckpoint`
 
-- **Transfer Learning (VGG16):**  
-  - Test Accuracy: **0.9838**
-
----
-
-## 📝 Observations
-- The **baseline CNN** already achieved high performance with **97.91% test accuracy**.  
-- **Transfer Learning with VGG16** provided a slight improvement, pushing performance to **98.38% test accuracy**.  
-- The results show that **even a simple CNN can perform very well on a balanced medical dataset**, but pre-trained models can squeeze out additional performance.  
-- For medical tasks, future work should emphasize **precision/recall** and **F1 score** since misclassification costs are high.
+### Transfer Learning (VGG16)
+- **Backbone:** `VGG16(weights="imagenet", include_top=False, input_shape=(128,128,3))` (base frozen)  
+- **Head:** `Flatten → Dense(128) → Dropout(0.3) → Dense(1, sigmoid)`  
+- **Loss/Opt:** Binary Cross-Entropy / Adam(1e-4)  
+- **Training:** 10 epochs + same callbacks
 
 ---
 
-## ✅ Conclusion
-- Learned **image preprocessing** (resizing, normalization) and **CNN model design**.  
-- Practiced end-to-end ML workflow for images: **data → model → evaluation → report**.  
-- Achieved **97.9% accuracy with CNN** and **98.4% accuracy with Transfer Learning (VGG16)**.  
-- Next steps: apply **data augmentation** and **fine-tuning** to improve robustness and generalization further.
+## Results
+
+| Model                       |Test Acc| Test Loss |
+|---------------------------|-----------|----------|
+| CNN (3-conv, 128×128)     |**0.6218** | **1.4517** |
+| VGG16 TL (128×128)        |**0.9559** | **0.1350** |
+
+**Baseline CNN – Test confusion matrix** (classes: `['cancer','healthy']`):  
+[[359 237]
+[ 89 177]]
+
+markdown
+Copy code
+
+**Classification report (baseline CNN):**
+- cancer: precision **0.80**, recall **0.60**, F1 **0.69** (support 596)  
+- healthy: precision **0.43**, recall **0.67**, F1 **0.52** (support 266)  
+- accuracy **0.6218**
+
+**Takeaway:** VGG16 TL improved test accuracy by **+33.41 points** (from 0.6218 → 0.9559), i.e., ~**54% relative** gain—consistent with transfer learning outperforming small CNNs on limited medical image data.
+
+---
+
+## Conclusion
+- Implemented a complete **image ML workflow**: loading → preprocessing → CNN → TL → evaluation.  
+- **VGG16 TL** delivered strong performance (**95.59%** test accuracy) versus the scratch CNN (**62.18%**).
+
+---
